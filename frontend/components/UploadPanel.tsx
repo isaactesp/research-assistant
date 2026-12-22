@@ -37,7 +37,7 @@ export default function UploadPanel() {
       <p role="status" className="text-sm break-words">
         {upload.isSuccess && (
           <span className="mt-3 block text-accent-strong">
-            {upload.data.filename} is ready ({upload.data.chunks} chunks).
+            {upload.data.filename} is ready to search.
           </span>
         )}
         {upload.isError && (

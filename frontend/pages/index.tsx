@@ -35,7 +35,7 @@ export default function Home() {
             New chat
           </button>
         </header>
-        <main className="grid min-h-0 flex-1 gap-4 lg:grid-cols-[19rem_1fr]">
+        <main className="grid min-h-0 flex-1 gap-4 lg:grid-cols-[19rem_1fr] lg:grid-rows-[minmax(0,1fr)]">
           <div className="min-w-0 space-y-4 lg:overflow-y-auto">
             <UploadPanel />
             {documents.isError && (
@@ -53,7 +53,7 @@ export default function Home() {
             <label className="panel flex cursor-pointer items-start gap-3">
               <input
                 type="checkbox"
-                className="mt-0.5 size-4 accent-accent"
+                className="mt-0.5 size-4 shrink-0 accent-accent"
                 checked={useAgents}
                 onChange={(event) => setUseAgents(event.target.checked)}
               />

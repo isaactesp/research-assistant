@@ -55,7 +55,7 @@ export default function DocumentsPanel({ documents, excluded, onExcludedChange }
                   {doc.filename}
                 </span>
                 <span className="block text-xs text-stone-500">
-                  {doc.file_type}, {doc.chunks} chunks
+                  {doc.file_type}, {doc.chunks} {doc.chunks === 1 ? "chunk" : "chunks"}
                 </span>
               </span>
             </label>
