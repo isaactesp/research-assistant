@@ -72,7 +72,8 @@ def extract_text(filename: str, data: bytes) -> tuple[str, str]:
         logger.warning("could not read %s: %s", filename, error)
         raise ParseError(f"Could not read this {file_type} file. Is it damaged?") from error
     if not text:
-        raise ParseError(f"No text found in this {file_type} file. Scanned files need OCR first.")
+        hint = " Scanned documents need OCR first." if file_type == "PDF" else ""
+        raise ParseError(f"No text found in this {file_type} file.{hint}")
     logger.info("parsed %s (%s): %d characters", filename, file_type, len(text))
     return text, file_type
 
