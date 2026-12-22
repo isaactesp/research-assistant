@@ -1,0 +1,21 @@
+# secrets
+.env
+
+# python
+__pycache__/
+*.pyc
+.venv/
+venv/
+.pytest_cache/
+
+# runtime data (indexes, conversations, logs)
+backend/data/
+
+# node
+node_modules/
+.next/
+*.tsbuildinfo
+
+# system
+.DS_Store
+Thumbs.db
