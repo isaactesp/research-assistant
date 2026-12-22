@@ -33,12 +33,25 @@ graph LR
 
 - **Backend:** Python, FastAPI, LangGraph, FAISS, SQLite, OpenAI
 - **Frontend:** Next.js, TypeScript, Tailwind CSS, TanStack Query
+- **Deployment:** Docker Compose, with one image per service
 
 ## Setup
 
-You need Python 3.12+, Node.js 22+ and an [OpenAI API key](https://platform.openai.com/api-keys).
+You need an [OpenAI API key](https://platform.openai.com/api-keys). Copy `.env.example` to `.env`
+and set `OPENAI_API_KEY`.
 
-Copy `.env.example` to `.env` and set `OPENAI_API_KEY`.
+### With Docker
+
+```bash
+docker compose up --build
+```
+
+Open http://localhost:3000. Documents and conversations are kept in a Docker volume, so they survive
+restarts. `docker compose down` stops everything, and `docker compose down -v` also deletes the data.
+
+### Without Docker
+
+You need Python 3.12+ and Node.js 22+.
 
 Backend, on http://localhost:8000:
 
@@ -59,8 +72,8 @@ npm run dev
 ```
 
 The text of your documents is sent to OpenAI to create embeddings and answers. The indexes,
-conversations and logs stay in `backend/data`. The API has no authentication, so do not expose it
-to the internet as it is.
+conversations and logs stay on your computer, in `backend/data` or in the Docker volume. The API has
+no authentication, so do not expose it to the internet as it is.
 
 ## API
 
