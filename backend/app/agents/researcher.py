@@ -23,7 +23,7 @@ class Researcher:
                 REWRITE_PROMPT, f"Conversation:\n{state['history']}\n\nQuestion: {query}"
             )
         chunks = self.documents.search(
-            self.llm.embed([query])[0],
+            self.llm.embed([query], "query")[0],
             state["top_k"],
             self.llm.settings.embedding_model,
             state.get("doc_ids"),

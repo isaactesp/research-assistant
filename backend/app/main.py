@@ -51,9 +51,9 @@ def create_app(settings: Settings, llm: LLM | None = None) -> FastAPI:
 
     @app.exception_handler(OpenAIError)
     def handle_openai_error(request: Request, error: OpenAIError) -> JSONResponse:
-        logger.error("openai request failed: %s", error)
+        logger.error("model request failed: %s", error)
         return JSONResponse(
-            {"detail": f"The OpenAI request failed ({type(error).__name__}). See the api log."},
+            {"detail": f"The model request failed ({type(error).__name__}). See the api log."},
             502,
         )
 
@@ -77,7 +77,8 @@ def create_app(settings: Settings, llm: LLM | None = None) -> FastAPI:
         text, file_type = extract_text(filename, data)
         chunks = chunk_text(text)
         info = documents.save(
-            filename, file_type, len(text), chunks, llm.embed(chunks), settings.embedding_model
+            filename, file_type, len(text), chunks, llm.embed(chunks, "passage"),
+            settings.embedding_model,
         )
         logger.info("uploaded %s: %d chunks", filename, len(chunks))
         return info

@@ -41,7 +41,7 @@ def load_settings() -> Settings:
         nvidia_api_key=os.getenv("NVIDIA_API_KEY", "").strip(),
         llm_model=os.getenv("LLM_MODEL") or "gpt-4o-mini",
         llm_temperature=float(temperature) if temperature else None,
-        embedding_model=os.getenv("EMBEDDING_MODEL") or "text-embedding-3-small",
+        embedding_model=os.getenv("EMBEDDING_MODEL") or "nvidia/nemotron-3.5-embed-1b",
         data_dir=Path(os.getenv("DATA_DIR") or BACKEND_DIR / "data"),
         cors_origins=[o.strip() for o in origins.split(",") if o.strip()],
         max_upload_mb=int(os.getenv("MAX_UPLOAD_MB") or 25),

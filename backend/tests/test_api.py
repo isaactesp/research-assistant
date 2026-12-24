@@ -1,7 +1,13 @@
+import json
+from dataclasses import replace
+
+import httpx
 import pytest
 from fastapi.testclient import TestClient
 
+from app.agents.critic import Critique
 from app.main import create_app
+from app.services.llm import LLM, LLMError
 
 
 @pytest.fixture
@@ -32,6 +38,7 @@ def test_conversation(client, llm):
     upload(client)
     first = client.post("/ask", json={"question": "where is the cat?"}).json()
     assert first["answer"] == "draft"
+    assert llm.embedded == ["passage", "query"]
     assert first["sources"][0]["filename"] == "pets.txt"
     second = client.post("/ask", json={"question": "why?", "session_id": first["session_id"]})
     assert second.json()["session_id"] == first["session_id"]
@@ -62,10 +69,12 @@ def test_ask_errors(client, llm):
     assert client.get("/sessions").json() == []
 
 
-def test_missing_key_is_explained(settings):
+def test_missing_keys_are_explained(settings):
     response = upload(TestClient(create_app(settings)))
     assert response.status_code == 503
-    assert "OPENAI_API_KEY" in response.json()["detail"]
+    assert "NVIDIA_API_KEY" in response.json()["detail"]
+    with pytest.raises(LLMError, match="OPENAI_API_KEY"):
+        LLM(settings).complete("s", "u")
 
 
 def test_sessions_and_diagram(client):
@@ -75,22 +84,14 @@ def test_sessions_and_diagram(client):
     assert "critique" in client.get("/workflow/diagram").json()["diagram"]
 
 
-def test_real_client_requests_match_openai_api(settings, monkeypatch):
+def test_real_client_requests(settings):
     """Runs the real wrapper against a fake transport, to check what goes over the wire."""
-    import json
-    from dataclasses import replace
-
-    import httpx
-    from openai import OpenAI
-
-    from app.agents.critic import Critique
-    from app.services.llm import LLM
-
-    sent = []
+    sent, hosts = [], []
 
     def respond(request: httpx.Request) -> httpx.Response:
         body = json.loads(request.content)
         sent.append(body)
+        hosts.append(request.url.host)
         if request.url.path.endswith("/embeddings"):
             data = [{"object": "embedding", "index": i, "embedding": [1.0, float(i)]}
                     for i in range(len(body["input"]))]
@@ -104,13 +105,16 @@ def test_real_client_requests_match_openai_api(settings, monkeypatch):
                          "message": {"role": "assistant", "content": content}}],
             "usage": {"prompt_tokens": 1, "completion_tokens": 1, "total_tokens": 2}})
 
-    llm = LLM(replace(settings, llm_temperature=0.2))
-    llm.client = OpenAI(
-        api_key="test", http_client=httpx.Client(transport=httpx.MockTransport(respond))
-    )
+    llm = LLM(replace(settings, llm_temperature=0.2, openai_api_key="a", nvidia_api_key="b"))
+    http_client = httpx.Client(transport=httpx.MockTransport(respond))
+    llm.client = llm.client.with_options(http_client=http_client)
+    llm.embedding_client = llm.embedding_client.with_options(http_client=http_client)
     assert llm.complete("s", "u") == "hi"
     assert llm.parse("s", "u", Critique).has_gaps is False
-    assert llm.embed(["a"] * 300).shape == (300, 2)
+    assert llm.embed(["a"] * 100, "passage").shape == (100, 2)
     assert sent[0]["temperature"] == 0.2
     assert sent[1]["response_format"]["json_schema"]["strict"] is True
-    assert [len(body["input"]) for body in sent[2:]] == [256, 44]
+    assert [len(body["input"]) for body in sent[2:]] == [64, 36]
+    assert sent[2]["input_type"] == "passage"
+    assert sent[2]["encoding_format"] == "float"
+    assert hosts == ["api.openai.com"] * 2 + ["integrate.api.nvidia.com"] * 2
