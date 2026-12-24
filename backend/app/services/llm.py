@@ -1,6 +1,6 @@
-"""Thin wrapper around the OpenAI client, the only place that talks to it."""
+"""Access to the models: OpenAI writes the answers, NVIDIA creates the embeddings."""
 from functools import cached_property
-from typing import TypeVar
+from typing import Literal, TypeVar
 
 import numpy as np
 from openai import OpenAI
@@ -13,7 +13,9 @@ logger = get_logger("agents")
 
 T = TypeVar("T", bound=BaseModel)
 
-EMBEDDING_BATCH = 256
+NVIDIA_BASE_URL = "https://integrate.api.nvidia.com/v1"  # compatible with the openai client
+EMBEDDING_BATCH = 64
+EMBEDDING_RETRIES = 5  # the free endpoint limits requests per minute
 
 
 class LLMError(RuntimeError):
@@ -30,6 +32,15 @@ class LLM:
         if not self.settings.openai_api_key:
             raise LLMError("OPENAI_API_KEY is not set. Add it to the .env file and restart.")
         return OpenAI(api_key=self.settings.openai_api_key)
+
+    @cached_property
+    def embedding_client(self) -> OpenAI:
+        if not self.settings.nvidia_api_key:
+            raise LLMError("NVIDIA_API_KEY is not set. Add it to the .env file and restart.")
+        return OpenAI(
+            api_key=self.settings.nvidia_api_key, base_url=NVIDIA_BASE_URL,
+            max_retries=EMBEDDING_RETRIES,
+        )
 
     def complete(self, system: str, user: str) -> str:
         """Free text answer."""
@@ -51,12 +62,15 @@ class LLM:
             raise LLMError("The model did not return the expected structure.")
         return parsed
 
-    def embed(self, texts: list[str]) -> np.ndarray:
-        """One embedding per row."""
+    def embed(self, texts: list[str], input_type: Literal["passage", "query"]) -> np.ndarray:
+        """One embedding per row. Passages and queries are embedded differently."""
         vectors: list[list[float]] = []
         for start in range(0, len(texts), EMBEDDING_BATCH):
-            response = self.client.embeddings.create(
-                model=self.settings.embedding_model, input=texts[start : start + EMBEDDING_BATCH]
+            response = self.embedding_client.embeddings.create(
+                model=self.settings.embedding_model,
+                input=texts[start : start + EMBEDDING_BATCH],
+                encoding_format="float",
+                extra_body={"input_type": input_type},
             )
             vectors += [item.embedding for item in response.data]
         logger.info("embedded %d texts with %s", len(texts), self.settings.embedding_model)
