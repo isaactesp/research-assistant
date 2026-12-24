@@ -12,6 +12,7 @@ load_dotenv(BACKEND_DIR.parent / ".env")
 @dataclass(frozen=True)
 class Settings:
     openai_api_key: str
+    nvidia_api_key: str
     llm_model: str
     llm_temperature: float | None
     embedding_model: str
@@ -37,6 +38,7 @@ def load_settings() -> Settings:
     origins = os.getenv("CORS_ORIGINS", "http://localhost:3000")
     return Settings(
         openai_api_key=os.getenv("OPENAI_API_KEY", "").strip(),
+        nvidia_api_key=os.getenv("NVIDIA_API_KEY", "").strip(),
         llm_model=os.getenv("LLM_MODEL") or "gpt-4o-mini",
         llm_temperature=float(temperature) if temperature else None,
         embedding_model=os.getenv("EMBEDDING_MODEL") or "text-embedding-3-small",

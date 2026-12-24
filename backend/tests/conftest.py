@@ -43,7 +43,8 @@ class FakeLLM:
 @pytest.fixture
 def settings(tmp_path: Path) -> Settings:
     return Settings(
-        openai_api_key="", llm_model="fake", llm_temperature=None, embedding_model="fake-embed",
+        openai_api_key="", nvidia_api_key="", llm_model="fake", llm_temperature=None,
+        embedding_model="fake-embed",
         data_dir=tmp_path, cors_origins=["http://localhost:3000"], max_upload_mb=1,
     )
 
