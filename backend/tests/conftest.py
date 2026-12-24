@@ -20,6 +20,7 @@ class FakeLLM:
         self.critique = Critique(has_gaps=False, feedback="")
         self.fail_on: set[str] = set()
         self.prompts: dict[str, str] = {}
+        self.embedded: list[str] = []
 
     def complete(self, system: str, user: str) -> str:
         kind = {REWRITE_PROMPT: "rewrite", EDITOR_PROMPT: "edit"}.get(system, "summarize")
@@ -30,7 +31,8 @@ class FakeLLM:
         self._record("critique", user)
         return self.critique
 
-    def embed(self, texts: list[str]) -> np.ndarray:
+    def embed(self, texts: list[str], input_type: str) -> np.ndarray:
+        self.embedded.append(input_type)
         rows = [[t.lower().count(word) for word in VOCABULARY] + [0.1] for t in texts]
         return np.array(rows, dtype="float32")
 
@@ -43,7 +45,8 @@ class FakeLLM:
 @pytest.fixture
 def settings(tmp_path: Path) -> Settings:
     return Settings(
-        openai_api_key="", llm_model="fake", llm_temperature=None, embedding_model="fake-embed",
+        openai_api_key="", nvidia_api_key="", llm_model="fake", llm_temperature=None,
+        embedding_model="fake-embed",
         data_dir=tmp_path, cors_origins=["http://localhost:3000"], max_upload_mb=1,
     )
 

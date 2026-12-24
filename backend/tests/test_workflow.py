@@ -10,7 +10,7 @@ from app.services.llm import LLMError
 def documents(settings, llm):
     store = DocumentStore(settings.documents_dir)
     for name, text in (("pets.txt", "the cat and the dog"), ("sky.txt", "the moon")):
-        store.save(name, "TXT", len(text), [text], llm.embed([text]), "fake-embed")
+        store.save(name, "TXT", len(text), [text], llm.embed([text], "passage"), "fake-embed")
     return store
 
 

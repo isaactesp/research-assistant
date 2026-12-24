@@ -31,14 +31,15 @@ graph LR
 
 ## Stack
 
-- **Backend:** Python, FastAPI, LangGraph, FAISS, SQLite, OpenAI
+- **Backend:** Python, FastAPI, LangGraph, FAISS, SQLite, OpenAI (answers), NVIDIA NIM (embeddings)
 - **Frontend:** Next.js, TypeScript, Tailwind CSS, TanStack Query
 - **Deployment:** Docker Compose, with one image per service
 
 ## Setup
 
-You need an [OpenAI API key](https://platform.openai.com/api-keys). Copy `.env.example` to `.env`
-and set `OPENAI_API_KEY`.
+You need an [OpenAI API key](https://platform.openai.com/api-keys) for the answers and an
+[NVIDIA API key](https://build.nvidia.com) for the embeddings. Copy `.env.example` to `.env` and set
+`OPENAI_API_KEY` and `NVIDIA_API_KEY`.
 
 ### With Docker
 
@@ -71,7 +72,8 @@ npm install
 npm run dev
 ```
 
-The text of your documents is sent to OpenAI to create embeddings and answers. The indexes,
+The full text of your documents is sent to NVIDIA to create embeddings, and the passages found for
+each question are sent to OpenAI to write the answer. The indexes,
 conversations and logs stay on your computer, in `backend/data` or in the Docker volume. The API has
 no authentication, so do not expose it to the internet as it is.
 
@@ -94,7 +96,7 @@ Interactive docs are at http://localhost:8000/docs.
 
 ## Tests
 
-They run offline, without an API key:
+They run offline, without API keys:
 
 ```bash
 cd backend
