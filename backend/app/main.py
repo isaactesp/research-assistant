@@ -50,10 +50,13 @@ def create_app(settings: Settings, llm: LLM | None = None) -> FastAPI:
         app.add_exception_handler(error_type, handle_known_error)
 
     @app.exception_handler(OpenAIError)
-    def handle_openai_error(request: Request, error: OpenAIError) -> JSONResponse:
-        logger.error("model request failed: %s", error)
+    def handle_model_error(request: Request, error: OpenAIError) -> JSONResponse:
+        # both providers use the openai client, so the host tells which one failed
+        failed = getattr(error, "request", None)
+        host = failed.url.host if failed else "the model provider"
+        logger.error("request to %s failed: %s", host, error)
         return JSONResponse(
-            {"detail": f"The model request failed ({type(error).__name__}). See the api log."},
+            {"detail": f"The request to {host} failed ({type(error).__name__}). See the api log."},
             502,
         )
 

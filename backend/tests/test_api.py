@@ -77,6 +77,17 @@ def test_missing_keys_are_explained(settings):
         LLM(settings).complete("s", "u")
 
 
+def test_failed_request_names_the_provider(settings):
+    llm = LLM(replace(settings, nvidia_api_key="wrong"))
+    transport = httpx.MockTransport(lambda request: httpx.Response(401, json={}))
+    llm.embedding_client = llm.embedding_client.with_options(
+        http_client=httpx.Client(transport=transport)
+    )
+    response = upload(TestClient(create_app(settings, llm)))
+    assert response.status_code == 502
+    assert "integrate.api.nvidia.com" in response.json()["detail"]
+
+
 def test_sessions_and_diagram(client):
     session_id = client.post("/sessions").json()["session_id"]
     assert client.delete(f"/sessions/{session_id}").status_code == 204
